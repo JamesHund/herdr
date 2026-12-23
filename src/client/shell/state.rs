@@ -39,6 +39,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) local_keys: crate::config::KeysConfig,
     pub(super) keybinding_source: ClientShellKeybindingSource,
     pub(super) normal_mode: bool,
+    pub(super) caffeinate_button: bool,
     pub(super) prompt_new_tab_name: bool,
     pub(super) prompt_new_workspace_name: bool,
     pub(super) confirm_close: bool,
@@ -108,6 +109,7 @@ pub(super) struct ShellHitMap {
     pub(super) sidebar_toggle: Rect,
     pub(super) new_workspace: Rect,
     pub(super) new_tab: Rect,
+    pub(super) keep_awake: Rect,
     pub(super) tab_scroll_left: Rect,
     pub(super) tab_scroll_right: Rect,
     pub(super) mobile_switch: Rect,
@@ -909,6 +911,7 @@ pub(crate) struct ClientShellState {
     pub(super) mode: ClientShellMode,
     /// Normal mode is on, possibly suspended by a dialog or another mode.
     pub(super) normal_mode_active: bool,
+    pub(super) keep_awake: Option<super::keep_awake::KeepAwake>,
     pub(super) normal_input_barrier: Option<super::normal_mode::NormalInputBarrier>,
     pub(super) normal_input_queue: Vec<crate::raw_input::RawInputEvent>,
     pub(super) navigate_workspace_id: Option<WorkspaceNavigationTarget>,
@@ -1091,6 +1094,7 @@ impl ClientShellState {
                 ClientShellMode::Terminal
             },
             normal_mode_active: normal_mode,
+            keep_awake: None,
             normal_input_barrier: None,
             normal_input_queue: Vec::new(),
             navigate_workspace_id: None,

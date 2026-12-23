@@ -192,6 +192,7 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # resize_pane_up = ""     # optional, e.g. "ctrl+shift+alt+up"
 # resize_pane_right = ""  # optional, e.g. "ctrl+shift+alt+right"
 # toggle_sidebar = "prefix+b"
+# toggle_caffeinate = ""  # optional, macOS only; keeps this display awake while Herdr is open
 
 # Navigate-mode movement. These local shortcuts win while navigate mode is open.
 # They are independent from focus_pane_*. Do not include prefix+, esc, enter, tab, or 1..9 here.
@@ -287,6 +288,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Vim-like normal mode. Herdr starts in it and the prefix key returns to it.
 # Prefix bindings then work as bare keys until you press Esc, i, or the prefix.
 # normal_mode = false
+
+# Show an "awake" button at the right end of the tab bar (macOS only).
+# While on, it runs `caffeinate -d` on this machine until toggled or Herdr closes.
+# caffeinate_button = false
 
 # Ask for a tab name before creating a new tab.
 # Set false to create tabs immediately with generated names.

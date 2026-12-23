@@ -695,6 +695,17 @@ pub fn open_url(url: &str) -> std::io::Result<Option<std::process::Child>> {
         .map(Some)
 }
 
+/// Prevent display sleep until the child exits. `-w` also ends it with this
+/// process, so a crash cannot leave the display awake.
+pub(crate) fn keep_display_awake() -> std::io::Result<std::process::Child> {
+    Command::new("/usr/bin/caffeinate")
+        .args(["-d", "-w", &std::process::id().to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+}
+
 pub fn read_clipboard_image() -> Option<ClipboardImage> {
     let path = std::env::temp_dir().join(format!(
         "herdr-clipboard-image-{}-{}.png",

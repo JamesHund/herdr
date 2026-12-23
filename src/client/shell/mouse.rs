@@ -2057,6 +2057,10 @@ impl ClientShellState {
                     );
                     return;
                 }
+                if super::contains(self.hits.keep_awake, point) {
+                    self.toggle_keep_awake(outcome);
+                    return;
+                }
                 if super::contains(self.hits.new_tab, point) {
                     self.record_binding(
                         crate::input::KeybindMatch::Action(crate::input::KeybindAction::NewTab),

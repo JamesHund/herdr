@@ -21,6 +21,7 @@ mod global_menu;
 mod graphics;
 mod input;
 mod input_source;
+mod keep_awake;
 mod link_hover;
 mod mobile;
 mod mouse;

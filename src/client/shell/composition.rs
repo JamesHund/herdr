@@ -211,9 +211,15 @@ impl ClientShellState {
             _ => (None, None),
         };
         let mut buffer = Buffer::empty(Rect::new(0, 0, cols, rows));
+        let keep_awake_active = self.keep_awake.is_some();
+        let (tab_bar, keep_awake_button) = keep_awake::split_tab_bar(
+            layout.tab_bar,
+            self.config.caffeinate_button,
+            keep_awake_active,
+        );
         self.hits = render::render_shell(
             &mut buffer,
-            layout,
+            ClientShellLayout { tab_bar, ..layout },
             snapshot,
             &self.config,
             render::ShellRenderState {
@@ -241,6 +247,15 @@ impl ClientShellState {
                 workspace_drop_indicator_row,
             },
         );
+        keep_awake::render_button(
+            &mut buffer,
+            keep_awake_button,
+            keep_awake_active,
+            &self.config.palette,
+        );
+        if self.config.mouse_capture {
+            self.hits.keep_awake = keep_awake_button;
+        }
         self.hits.panes = surface
             .panes
             .iter()
@@ -354,6 +369,7 @@ impl ClientShellState {
         if mode_bar == Some(layout.tab_bar) {
             self.hits.tabs.clear();
             self.hits.new_tab = Rect::default();
+            self.hits.keep_awake = Rect::default();
             self.hits.tab_scroll_left = Rect::default();
             self.hits.tab_scroll_right = Rect::default();
         }

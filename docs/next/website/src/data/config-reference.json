@@ -842,6 +842,12 @@
           "description": "Toggle sidebar collapse."
         },
         {
+          "key": "keys.toggle_caffeinate",
+          "type": "keybinding",
+          "default": "unset",
+          "description": "Keep this machine's display awake while Herdr is open (macOS). Unset by default."
+        },
+        {
           "key": "keys.indexed.tabs",
           "type": "string",
           "default": "unset",
@@ -957,6 +963,12 @@
           "type": "boolean",
           "default": "false",
           "description": "Start in a persistent normal mode where prefix bindings work as bare keys until Esc, i, or the prefix key."
+        },
+        {
+          "key": "ui.caffeinate_button",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a tab bar button that keeps this machine's display awake (macOS)."
         },
         {
           "key": "ui.prompt_new_tab_name",

@@ -256,6 +256,7 @@ mod graphics;
 mod input_conformance;
 #[path = "input.rs"]
 mod input_domain;
+mod keep_awake;
 mod keybindings_settings;
 mod link_hover;
 mod mobile;

@@ -32,13 +32,16 @@ pub(super) fn render_mode_bar(
     buffer: &mut Buffer,
     pane_area: Rect,
     mode: ClientShellMode,
+    always_visible: bool,
     copy_mode: Option<&ClientCopyModeState>,
     endpoint_error: Option<&str>,
     update_available: bool,
     keybinds: &LiveKeybindConfig,
     palette: &Palette,
 ) -> Option<Rect> {
-    if (mode == ClientShellMode::Terminal && endpoint_error.is_none()) || pane_area.is_empty() {
+    if (mode == ClientShellMode::Terminal && endpoint_error.is_none() && !always_visible)
+        || pane_area.is_empty()
+    {
         return None;
     }
 
@@ -207,7 +210,14 @@ pub(super) fn render_mode_bar(
                     ]);
                 }
             }
-            ClientShellMode::Terminal => unreachable!(),
+            ClientShellMode::Terminal => {
+                segments.extend([
+                    (" INSERT ".to_owned(), base.add_modifier(Modifier::BOLD)),
+                    (" ".to_owned(), base),
+                    (prefix, key),
+                    (" normal mode".to_owned(), base),
+                ]);
+            }
         }
     }
 

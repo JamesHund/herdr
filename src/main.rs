@@ -281,7 +281,7 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Pane scrollback lines to scroll per mouse wheel notch.
 # mouse_scroll_lines = 3
 
-# Ask for confirmation before closing a workspace
+# Ask for confirmation before closing a workspace, or a pane or tab running an agent
 # confirm_close = true
 
 # Vim-like normal mode. Herdr starts in it and the prefix key returns to it.

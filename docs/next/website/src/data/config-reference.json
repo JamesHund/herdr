@@ -950,7 +950,7 @@
           "key": "ui.confirm_close",
           "type": "boolean",
           "default": "true",
-          "description": "Ask for confirmation before closing a workspace."
+          "description": "Ask for confirmation before closing a workspace, or a pane or tab running an agent."
         },
         {
           "key": "ui.normal_mode",

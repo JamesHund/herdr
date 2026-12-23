@@ -960,7 +960,7 @@ pub struct UiConfig {
     pub redraw_on_focus_gained: bool,
     /// Lines to scroll per mouse wheel notch. Default: 3.
     pub mouse_scroll_lines: Option<NonZeroUsize>,
-    /// Ask for confirmation before closing a workspace. Default: true.
+    /// Ask for confirmation before closing a workspace, or a pane or tab running an agent. Default: true.
     pub confirm_close: bool,
     /// Keep prefix bindings active on bare keys until Esc, i, or the prefix key. Default: false.
     pub normal_mode: bool,

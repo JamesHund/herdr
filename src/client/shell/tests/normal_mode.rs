@@ -128,6 +128,7 @@ fn normal_mode_shows_its_bar_and_hides_the_pane_cursor() {
     state.handle_input_bytes(b"i");
     let frame = state.compose(106, 24).unwrap();
     assert!(!frame_rows(&frame).iter().any(|row| row.contains("NORMAL")));
+    assert!(frame_rows(&frame).iter().any(|row| row.contains("INSERT")));
     assert!(frame.cursor.is_some());
 }
 
@@ -264,5 +265,104 @@ fn keybinds_screen_shows_the_checkbox() {
             .iter()
             .any(|row| row.contains(&format!("{mark} sticky normal mode"))));
         assert!(!state.hits.help_normal_mode.is_empty());
+    }
+}
+
+fn agent(status: AgentStatus) -> ClientShellAgent {
+    ClientShellAgent {
+        pane_id: "pane_1".into(),
+        workspace_id: "ws_1".into(),
+        tab_id: "tab_1".into(),
+        name: None,
+        display_agent: Some("Claude Code".into()),
+        agent: Some("claude".into()),
+        title: None,
+        terminal_title: None,
+        terminal_title_stripped: None,
+        agent_status: status,
+        state_change_seq: 1,
+        state_labels: Vec::new(),
+        tokens: Vec::new(),
+        focused: true,
+    }
+}
+
+#[test]
+fn closing_a_pane_or_tab_with_an_agent_asks_first() {
+    use crate::api::schema::Method;
+
+    for normal_mode in [true, false] {
+        for (key, title) in [(&b"x"[..], "Close pane?"), (b"X", "Close tab?")] {
+            let mut state = state(normal_mode);
+            let mut projected = two_panes(1);
+            projected.tabs.push(ClientShellTab {
+                tab_id: "tab_2".into(),
+                focused: false,
+                ..projected.tabs[0].clone()
+            });
+            projected.agents = vec![agent(AgentStatus::Working)];
+            state.set_snapshot(Box::new(projected));
+            let press = |state: &mut ClientShellState| {
+                if !normal_mode {
+                    state.handle_input_bytes(PREFIX);
+                }
+                state.handle_input_bytes(key)
+            };
+            let resting = if normal_mode {
+                ClientShellMode::Normal
+            } else {
+                ClientShellMode::Terminal
+            };
+
+            assert!(press(&mut state).actions.is_empty());
+            let Some(ClientShellOverlay::ConfirmClose(confirm)) = state.overlay.as_ref() else {
+                panic!("expected a confirmation");
+            };
+            assert_eq!(confirm.title, title);
+            assert_eq!(confirm.detail, "Claude Code is running here and is working");
+            assert!(state.handle_input_bytes(b"\x1b").actions.is_empty());
+            assert!(state.overlay.is_none());
+            assert_eq!(state.mode, resting);
+
+            press(&mut state);
+            let outcome = state.handle_input_bytes(b"\r");
+            match request(&outcome).1 {
+                Method::PaneClose(target) if key == b"x" => assert_eq!(target.pane_id, "pane_1"),
+                Method::TabClose(target) if key == b"X" => assert_eq!(target.tab_id, "tab_1"),
+                other => panic!("{other:?}"),
+            }
+            assert_eq!(state.mode, resting);
+            // The confirmed close holds later normal-mode keys as well.
+            assert_eq!(state.normal_input_barrier.is_some(), normal_mode);
+
+            // Without an agent, or with confirmations off, close at once.
+            state.reset_normal_input();
+            state.config.confirm_close = false;
+            assert_eq!(press(&mut state).actions.len(), 1);
+        }
+    }
+}
+
+#[test]
+fn mode_bar_row_is_reserved_so_switching_never_resizes_panes() {
+    for position in [
+        crate::config::TabBarPositionConfig::Top,
+        crate::config::TabBarPositionConfig::Bottom,
+    ] {
+        let mut plain = state(false);
+        plain.config.tab_bar_position = position;
+        let mut state = state(true);
+        state.config.tab_bar_position = position;
+        let normal = state.surface_size(106, 24);
+        assert_eq!(normal.rows + 1, plain.surface_size(106, 24).rows);
+        let layout = state.layout(106, 24);
+        assert!(layout.mode_bar.intersection(layout.pane_surface).is_empty());
+        assert!(layout.mode_bar.intersection(layout.tab_bar).is_empty());
+        state.compose(106, 24).unwrap();
+        assert!(!state.hits.tabs.is_empty());
+        state.handle_input_bytes(b"i");
+        assert_eq!(state.surface_size(106, 24), normal);
+        // Too short to spare a row.
+        assert!(state.layout(106, 4).mode_bar.is_empty());
     }
 }

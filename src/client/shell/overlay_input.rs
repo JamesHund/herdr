@@ -885,7 +885,8 @@ impl ClientShellState {
             return;
         }
 
-        if matches!(self.overlay, Some(ClientShellOverlay::ConfirmClose(_))) {
+        if let Some(ClientShellOverlay::ConfirmClose(confirm)) = self.overlay.as_ref() {
+            let stops_agent = confirm.stops_agent;
             if key.code == KeyCode::Enter {
                 self.accept_close_confirmation(outcome);
             } else if key.code == KeyCode::Esc {
@@ -893,6 +894,10 @@ impl ClientShellState {
                 outcome.repaint = true;
                 if self.normal_mode_active {
                     self.mode = ClientShellMode::Normal;
+                    return;
+                }
+                if stops_agent {
+                    self.mode = self.copy_or_terminal_mode();
                     return;
                 }
                 self.mode = ClientShellMode::Navigate;
@@ -1056,6 +1061,10 @@ impl ClientShellState {
                 return;
             }
         }
+        if self.open_agent_close_confirmation(Some(&pane_id), None) {
+            outcome.repaint = true;
+            return;
+        }
         self.push_endpoint_method(
             crate::api::schema::Method::PaneClose(crate::api::schema::PaneTarget { pane_id }),
             outcome,
@@ -1078,10 +1087,83 @@ impl ClientShellState {
                 return;
             }
         }
+        if self.open_agent_close_confirmation(None, Some(&tab_id)) {
+            outcome.repaint = true;
+            return;
+        }
         self.push_endpoint_method(
             crate::api::schema::Method::TabClose(crate::api::schema::TabTarget { tab_id }),
             outcome,
         );
+    }
+
+    /// Closing a pane stops its processes, so ask before that stops an agent.
+    fn open_agent_close_confirmation(
+        &mut self,
+        pane_id: Option<&str>,
+        tab_id: Option<&str>,
+    ) -> bool {
+        if !self.config.confirm_close {
+            return false;
+        }
+        let Some(snapshot) = self.snapshot.as_deref() else {
+            return false;
+        };
+        let agents = snapshot
+            .agents
+            .iter()
+            .filter(|agent| {
+                pane_id.is_none_or(|id| agent.pane_id == id)
+                    && tab_id.is_none_or(|id| agent.tab_id == id)
+            })
+            .collect::<Vec<_>>();
+        let Some(first) = agents.first() else {
+            return false;
+        };
+        let Some(workspace) = self.navigation_target(&self.active_endpoint_id, &first.workspace_id)
+        else {
+            return false;
+        };
+        let working = agents
+            .iter()
+            .filter(|agent| agent.agent_status == crate::api::schema::AgentStatus::Working)
+            .count();
+        let detail = if let [agent] = agents.as_slice() {
+            let label = agent
+                .display_agent
+                .as_deref()
+                .or(agent.name.as_deref())
+                .or(agent.agent.as_deref())
+                .unwrap_or("agent");
+            let state = if working == 1 { " and is working" } else { "" };
+            format!("{label} is running here{state}")
+        } else if working > 0 {
+            format!(
+                "{} agents are running here, {working} working",
+                agents.len()
+            )
+        } else {
+            format!("{} agents are running here", agents.len())
+        };
+        self.overlay = Some(ClientShellOverlay::ConfirmClose(
+            ClientConfirmCloseOverlay {
+                workspace_id: first.workspace_id.clone(),
+                close_group: false,
+                tab_target: Some(ClientTabCloseConfirmation {
+                    pane_id: pane_id.map(str::to_owned),
+                    tab_id: first.tab_id.clone(),
+                    workspace,
+                }),
+                stops_agent: true,
+                title: if pane_id.is_some() {
+                    "Close pane?".to_owned()
+                } else {
+                    "Close tab?".to_owned()
+                },
+                detail,
+            },
+        ));
+        true
     }
 
     pub(super) fn accept_close_confirmation(&mut self, outcome: &mut ClientShellInput) {
@@ -1215,6 +1297,7 @@ impl ClientShellState {
                 workspace_id,
                 close_group: closes_group,
                 tab_target,
+                stops_agent: false,
                 title: if closes_group {
                     "Close worktree group?".to_owned()
                 } else {

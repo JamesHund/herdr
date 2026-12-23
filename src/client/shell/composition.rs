@@ -127,8 +127,13 @@ impl ClientShellState {
         }
         render::render_mode_bar(
             &mut buffer,
-            Rect::new(0, 0, cols, rows),
+            if layout.mode_bar.is_empty() {
+                Rect::new(0, 0, cols, rows)
+            } else {
+                layout.mode_bar
+            },
             self.mode,
+            !layout.mode_bar.is_empty(),
             None,
             self.endpoint_error.as_deref(),
             false,
@@ -308,7 +313,10 @@ impl ClientShellState {
         if !self.config.mouse_capture {
             self.hits.pane_splits.clear();
         }
-        let mode_bar_area = if layout.mobile_header.is_empty()
+        let mode_bar_reserved = !layout.mode_bar.is_empty();
+        let mode_bar_area = if mode_bar_reserved {
+            layout.mode_bar
+        } else if layout.mobile_header.is_empty()
             && self.config.tab_bar_position == TabBarPositionConfig::Bottom
             && !layout.tab_bar.is_empty()
         {
@@ -322,13 +330,20 @@ impl ClientShellState {
         // Popups receive every key, so a NORMAL bar behind one would mislead.
         let popup_over_normal =
             self.mode == ClientShellMode::Normal && self.popup_terminal_id.is_some();
-        let mode_bar = if mobile_navigate_panel || popup_over_normal || self.overlay.is_some() {
+        let mode_bar = if mobile_navigate_panel
+            || !mode_bar_reserved && (popup_over_normal || self.overlay.is_some())
+        {
             None
         } else {
             render::render_mode_bar(
                 &mut buffer,
                 mode_bar_area,
-                self.mode,
+                if popup_over_normal {
+                    ClientShellMode::Terminal
+                } else {
+                    self.mode
+                },
+                mode_bar_reserved,
                 self.copy_mode.as_ref(),
                 self.endpoint_error.as_deref(),
                 snapshot.update_available.is_some(),

@@ -394,11 +394,18 @@ impl ClientShellConfig {
     ) -> ClientShellLayout {
         if cols <= self.mobile_width_threshold {
             let header_height = rows.min(2);
+            let (pane_surface, mode_bar) = self.reserve_mode_bar(Rect::new(
+                0,
+                header_height,
+                cols,
+                rows.saturating_sub(header_height),
+            ));
             return ClientShellLayout {
                 sidebar: Rect::default(),
                 tab_bar: Rect::default(),
                 mobile_header: Rect::new(0, 0, cols, header_height),
-                pane_surface: Rect::new(0, header_height, cols, rows.saturating_sub(header_height)),
+                mode_bar,
+                pane_surface,
             };
         }
 
@@ -440,12 +447,25 @@ impl ClientShellConfig {
             ),
         };
 
+        let (pane_surface, mode_bar) = self.reserve_mode_bar(pane_surface);
         ClientShellLayout {
             sidebar: Rect::new(0, 0, sidebar_width, rows),
             tab_bar,
             mobile_header: Rect::default(),
+            mode_bar,
             pane_surface,
         }
+    }
+
+    /// Normal mode keeps its bar visible all the time. The row stays reserved
+    /// while typing too, so switching modes never resizes the panes.
+    fn reserve_mode_bar(&self, area: Rect) -> (Rect, Rect) {
+        const MIN_PANE_ROWS: u16 = 4;
+        if !self.normal_mode || area.height <= MIN_PANE_ROWS {
+            return (area, Rect::default());
+        }
+        let panes = Rect::new(area.x, area.y, area.width, area.height - 1);
+        (panes, Rect::new(area.x, panes.bottom(), area.width, 1))
     }
 
     pub(crate) fn initial_surface_size(&self, cols: u16, rows: u16) -> ClientSurfaceSize {

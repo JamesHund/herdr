@@ -59,6 +59,8 @@ pub(super) struct ClientShellLayout {
     pub sidebar: Rect,
     pub tab_bar: Rect,
     pub mobile_header: Rect,
+    /// Row reserved for the mode bar so it never covers pane content.
+    pub mode_bar: Rect,
     pub pane_surface: Rect,
 }
 
@@ -578,6 +580,8 @@ pub(super) struct ClientConfirmCloseOverlay {
     pub(super) workspace_id: String,
     pub(super) close_group: bool,
     pub(super) tab_target: Option<ClientTabCloseConfirmation>,
+    /// Asked because the pane or tab runs an agent; the workspace stays open.
+    pub(super) stops_agent: bool,
     pub(super) title: String,
     pub(super) detail: String,
 }

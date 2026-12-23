@@ -247,7 +247,10 @@ impl ClientShellState {
             match event {
                 RawInputEvent::Key(key) => {
                     let key = self.host_erase_key(key);
-                    self.handle_key(key, &mut outcome)
+                    let first_action = outcome.actions.len();
+                    self.handle_key(key, &mut outcome);
+                    self.reconcile_normal_mode();
+                    self.raise_normal_input_barrier(&outcome.actions[first_action..]);
                 }
                 RawInputEvent::Text(text) => {
                     let text = text.into_string();

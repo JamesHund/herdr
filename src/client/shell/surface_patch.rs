@@ -58,7 +58,12 @@ fn fast_path_blocker(
     state: &ClientShellState,
     patch: &crate::protocol::PaneSurfacePatch,
 ) -> Option<&'static str> {
-    if state.mode != ClientShellMode::Terminal {
+    // A reserved mode bar row does not overlap the panes a patch updates.
+    let normal_mode_bar_reserved = state.mode == ClientShellMode::Normal
+        && state
+            .last_composed_size
+            .is_some_and(|(cols, rows)| !state.layout(cols, rows).mode_bar.is_empty());
+    if state.mode != ClientShellMode::Terminal && !normal_mode_bar_reserved {
         Some("client_surface_patch.fallback.mode")
     } else if state.overlay.is_some() {
         Some("client_surface_patch.fallback.overlay")
@@ -189,6 +194,7 @@ impl ClientShellState {
             cursor: patch
                 .cursor
                 .clone()
+                .filter(|_| self.mode != ClientShellMode::Normal)
                 .map(|cursor| crate::protocol::CursorState {
                     x: area.x.saturating_add(cursor.x),
                     y: area.y.saturating_add(cursor.y),

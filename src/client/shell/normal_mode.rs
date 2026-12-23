@@ -50,6 +50,9 @@ impl ClientShellState {
             self.config.normal_mode = enabled;
             self.normal_mode_active = enabled;
             self.reconcile_normal_mode();
+            // The reserved mode bar row appears or goes away.
+            self.invalidate_pane_surface();
+            outcome.resize = true;
         }
     }
 
@@ -99,9 +102,7 @@ impl ClientShellState {
             if held && !repeats_while_held(&binding) {
                 return;
             }
-            let first_action = outcome.actions.len();
             self.record_binding(binding, outcome);
-            self.raise_normal_input_barrier(&outcome.actions[first_action..]);
             self.reconcile_normal_mode();
             outcome.repaint = true;
         } else if !held && matches(KeyCode::Char('['), KeyModifiers::CONTROL) {
@@ -111,7 +112,11 @@ impl ClientShellState {
         // Unbound keys are swallowed so a typo never reaches the pane.
     }
 
-    fn raise_normal_input_barrier(&mut self, actions: &[ClientShellAction]) {
+    /// Called after each key, so confirmed dialogs hold later input as well.
+    pub(super) fn raise_normal_input_barrier(&mut self, actions: &[ClientShellAction]) {
+        if self.mode != ClientShellMode::Normal {
+            return;
+        }
         let Some(request_id) = actions.iter().rev().find_map(|action| match action {
             ClientShellAction::Endpoint { request, .. } => Some(request.id.clone()),
             _ => None,

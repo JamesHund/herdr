@@ -284,6 +284,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Ask for confirmation before closing a workspace
 # confirm_close = true
 
+# Vim-like normal mode. Herdr starts in it and the prefix key returns to it.
+# Prefix bindings then work as bare keys until you press Esc, i, or the prefix.
+# normal_mode = false
+
 # Ask for a tab name before creating a new tab.
 # Set false to create tabs immediately with generated names.
 # prompt_new_tab_name = true

@@ -97,6 +97,20 @@ pub(super) fn render_mode_bar(
                     (" keybinds".to_owned(), base),
                 ]);
             }
+            ClientShellMode::Normal => {
+                segments.extend([
+                    (" NORMAL ".to_owned(), mode_style),
+                    (" ".to_owned(), base),
+                    ("i/esc".to_owned(), key),
+                    (" type  ".to_owned(), base),
+                    ("a/A".to_owned(), key),
+                    (" agent  ".to_owned(), base),
+                    ("↑/↓".to_owned(), key),
+                    (" workspace  ".to_owned(), base),
+                    (prefix_rhs(&keybinds.keybinds.help), key),
+                    (" keybinds".to_owned(), base),
+                ]);
+            }
             ClientShellMode::Navigate => {
                 segments.extend([
                     (" NAVIGATE ".to_owned(), mode_style),

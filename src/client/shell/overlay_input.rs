@@ -869,6 +869,9 @@ impl ClientShellState {
                             .min(self.hits.help_max_scroll);
                     }
                 }
+                KeyCode::Char(' ') if key.kind != crossterm::event::KeyEventKind::Repeat => {
+                    self.toggle_normal_mode_option(outcome);
+                }
                 _ if text_character == Some('/') => {
                     if let Some(ClientShellOverlay::Help(help)) = self.overlay.as_mut() {
                         help.search_focused = true;
@@ -887,10 +890,14 @@ impl ClientShellState {
                 self.accept_close_confirmation(outcome);
             } else if key.code == KeyCode::Esc {
                 self.overlay = None;
+                outcome.repaint = true;
+                if self.normal_mode_active {
+                    self.mode = ClientShellMode::Normal;
+                    return;
+                }
                 self.mode = ClientShellMode::Navigate;
                 self.navigate_workspace_id = self.focused_navigation_target();
                 self.reveal_navigation_workspace = true;
-                outcome.repaint = true;
             }
             return;
         }

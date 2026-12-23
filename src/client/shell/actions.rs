@@ -502,6 +502,7 @@ impl ClientShellState {
         request_id: &str,
         result: Result<crate::api::schema::ResponseResult, ClientShellEndpointError>,
     ) -> (bool, Vec<ClientShellAction>) {
+        self.note_normal_input_response(request_id, &result);
         let Some(pending) = self.pending_requests.remove(request_id) else {
             return (false, Vec::new());
         };
@@ -671,7 +672,7 @@ impl ClientShellState {
                         == crossterm::event::MouseEventKind::Up(crossterm::event::MouseButton::Left)
                 });
                 let replay = (self.config.mouse_capture
-                    && self.mode == ClientShellMode::Terminal
+                    && self.pane_mouse_mode()
                     && self.overlay.is_none()
                     && self
                         .hits

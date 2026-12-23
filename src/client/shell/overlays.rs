@@ -18,6 +18,7 @@ pub(crate) struct OverlayRender {
     pub(crate) worktree_search: Rect,
     pub(crate) worktree_rows: Vec<(Rect, usize)>,
     pub(crate) help_popup: Rect,
+    pub(crate) help_normal_mode: Rect,
     pub(crate) help_scrollbar: Rect,
     pub(crate) help_scroll_metrics: Option<crate::pane::ScrollMetrics>,
     pub(crate) help_max_scroll: usize,
@@ -40,6 +41,7 @@ pub(crate) fn render_client_overlay(
     endpoints: &[ClientShellEndpoint],
     active_endpoint_id: &ClientEndpointId,
     k: &LiveKeybindConfig,
+    normal_mode: bool,
     p: &Palette,
 ) -> Option<OverlayRender> {
     if !matches!(
@@ -63,7 +65,7 @@ pub(crate) fn render_client_overlay(
         }
         ClientShellOverlay::Rename(v) => render_rename_overlay(b, v, p),
         ClientShellOverlay::ConfirmClose(v) => render_confirm_close_overlay(b, v, p),
-        ClientShellOverlay::Help(v) => render_help_overlay(b, v, k, p),
+        ClientShellOverlay::Help(v) => render_help_overlay(b, v, k, normal_mode, p),
         ClientShellOverlay::Navigator(v) => {
             render_navigator_overlay(b, v, endpoints, active_endpoint_id, p)
         }
@@ -1118,13 +1120,14 @@ fn render_help_overlay(
     b: &mut Buffer,
     h: &ClientHelpOverlay,
     k: &LiveKeybindConfig,
+    normal_mode: bool,
     p: &Palette,
 ) -> Option<OverlayRender> {
     use ratatui::widgets::{Paragraph, Widget, Wrap};
 
     let q = popup(b.area, 76, 22)?;
     let i = panel(b, q, p.accent, p.panel_bg)?;
-    if i.width < 20 || i.height < 6 {
+    if i.width < 20 || i.height < 7 {
         return None;
     }
     put_text(
@@ -1178,7 +1181,31 @@ fn render_help_overlay(
         None
     };
 
-    let body = Rect::new(i.x, i.y + 3, i.width, i.height.saturating_sub(5));
+    let label = format!(
+        " [{}] sticky normal mode",
+        if normal_mode { "x" } else { " " }
+    );
+    let toggle = Rect::new(i.x, i.y + 2, display_width(&label).min(i.width), 1);
+    put_text(
+        b,
+        toggle.x,
+        toggle.y,
+        i.width,
+        &format!("{label}  keys work without the prefix"),
+        Style::default().fg(p.overlay0).bg(p.panel_bg),
+    );
+    put_text(
+        b,
+        toggle.x,
+        toggle.y,
+        toggle.width,
+        &label,
+        Style::default()
+            .fg(if normal_mode { p.accent } else { p.text })
+            .bg(p.panel_bg),
+    );
+
+    let body = Rect::new(i.x, i.y + 4, i.width, i.height.saturating_sub(6));
     let lines = help_lines(k, &h.query, p);
     let viewport_rows = usize::from(body.height.max(1));
     let wrapped_rows = |width: u16| {
@@ -1238,7 +1265,7 @@ fn render_help_overlay(
         if h.search_focused {
             " edit ←→/home/end · kill ^u/^k · yank ^y · scroll ↑↓ · back esc"
         } else {
-            " search / · scroll j/k/↑↓/pgup/pgdn · close esc/enter"
+            " sticky space · search / · scroll j/k/↑↓/pgup/pgdn · close esc/enter"
         },
         Style::default().fg(p.overlay0).bg(p.panel_bg),
     );
@@ -1246,6 +1273,7 @@ fn render_help_overlay(
         area: q,
         cancel: close,
         help_popup: q,
+        help_normal_mode: toggle,
         help_scrollbar: scrollbar.unwrap_or_default(),
         help_scroll_metrics: Some(metrics),
         help_max_scroll: max_scroll,

@@ -957,7 +957,7 @@ impl ClientShellState {
         if self.mode != ClientShellMode::Navigate {
             if matches!(
                 self.mode,
-                ClientShellMode::Terminal | ClientShellMode::Resize
+                ClientShellMode::Terminal | ClientShellMode::Normal | ClientShellMode::Resize
             ) && mouse.kind == MouseEventKind::Down(MouseButton::Left)
                 && super::contains(self.hits.mobile_switch, point)
             {

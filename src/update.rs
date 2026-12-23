@@ -2107,6 +2107,11 @@ fn homebrew_cellar_keg_root(path: &Path) -> Option<PathBuf> {
 
 /// Manual self-update command (`herdr update`).
 pub fn self_update(options: SelfUpdateOptions) -> Result<Version, String> {
+    // Set at build time for locally patched builds, which an update would replace.
+    if let Some(guidance) = option_env!("HERDR_PATCHED_BUILD_UPDATE") {
+        return Err(format!("this is a locally patched build; {guidance}"));
+    }
+
     let channel = UpdateChannel::configured();
 
     if is_homebrew_managed_install() {

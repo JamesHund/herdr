@@ -38,6 +38,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) keybinds: LiveKeybindConfig,
     pub(super) local_keys: crate::config::KeysConfig,
     pub(super) keybinding_source: ClientShellKeybindingSource,
+    pub(super) normal_mode: bool,
     pub(super) prompt_new_tab_name: bool,
     pub(super) prompt_new_workspace_name: bool,
     pub(super) confirm_close: bool,
@@ -126,6 +127,7 @@ pub(super) struct ShellHitMap {
     pub(super) worktree_search: Rect,
     pub(super) worktree_rows: Vec<(Rect, usize)>,
     pub(super) help_popup: Rect,
+    pub(super) help_normal_mode: Rect,
     pub(super) help_scrollbar: Rect,
     pub(super) help_scroll_metrics: Option<crate::pane::ScrollMetrics>,
     pub(super) help_max_scroll: usize,
@@ -271,6 +273,7 @@ pub(crate) struct ClientShellInput {
 pub(super) enum ClientShellMode {
     Terminal,
     Prefix,
+    Normal,
     Navigate,
     Resize,
     Copy,
@@ -900,6 +903,10 @@ pub(crate) struct ClientShellState {
     pub(super) active_endpoint_id: ClientEndpointId,
     pub(super) collapsed_endpoints: HashSet<ClientEndpointId>,
     pub(super) mode: ClientShellMode,
+    /// Normal mode is on, possibly suspended by a dialog or another mode.
+    pub(super) normal_mode_active: bool,
+    pub(super) normal_input_barrier: Option<super::normal_mode::NormalInputBarrier>,
+    pub(super) normal_input_queue: Vec<crate::raw_input::RawInputEvent>,
     pub(super) navigate_workspace_id: Option<WorkspaceNavigationTarget>,
     pub(super) pending_workspace_highlight: Option<PendingWorkspaceHighlight>,
     pub(super) reveal_navigation_workspace: bool,
@@ -995,6 +1002,7 @@ pub(super) struct WorkspaceEntry {
 impl ClientShellState {
     pub(crate) fn new(mut config: ClientShellConfig) -> Self {
         let preferences = config.preferences.clone();
+        let normal_mode = config.normal_mode;
         let local_config_diagnostic = config.startup_config_diagnostic.take();
         let overlay = config
             .startup_onboarding
@@ -1073,7 +1081,14 @@ impl ClientShellState {
             endpoints: vec![local_endpoint()],
             active_endpoint_id: ClientEndpointId::Local,
             collapsed_endpoints: HashSet::new(),
-            mode: ClientShellMode::Terminal,
+            mode: if normal_mode {
+                ClientShellMode::Normal
+            } else {
+                ClientShellMode::Terminal
+            },
+            normal_mode_active: normal_mode,
+            normal_input_barrier: None,
+            normal_input_queue: Vec::new(),
             navigate_workspace_id: None,
             pending_workspace_highlight: None,
             reveal_navigation_workspace: false,
@@ -1290,6 +1305,7 @@ impl ClientShellState {
             self.mode = ClientShellMode::Terminal;
         }
         self.reset_copy_pipeline();
+        self.reset_normal_input();
         self.copy_feedback = None;
         self.copy_feedback_deadline = None;
         self.host_mouse_pixels = None;
@@ -1883,6 +1899,7 @@ impl ClientShellState {
         self.selection_autoscroll_deadline
             .into_iter()
             .chain(self.selection_repaint_deadline)
+            .chain(self.normal_input_deadline())
             .min()
             .map(|deadline| deadline.saturating_duration_since(now).min(default))
             .unwrap_or(default)

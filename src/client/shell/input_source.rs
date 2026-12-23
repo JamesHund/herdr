@@ -16,6 +16,7 @@ impl ClientShellState {
         matches!(
             self.mode,
             ClientShellMode::Prefix
+                | ClientShellMode::Normal
                 | ClientShellMode::Navigate
                 | ClientShellMode::Resize
                 | ClientShellMode::Copy

@@ -154,6 +154,7 @@ impl ClientShellState {
     ) -> Option<crate::client::frame_output::ComposedFrame> {
         self.last_composed_at = Some(std::time::Instant::now());
         self.selection_repaint_deadline = None;
+        self.reconcile_normal_mode();
         if self.last_composed_size != Some((cols, rows)) && self.mode == ClientShellMode::Navigate {
             self.reveal_navigation_workspace = true;
             self.reveal_mobile_workspace = true;
@@ -318,7 +319,10 @@ impl ClientShellState {
         let mobile_navigate_panel = !layout.mobile_header.is_empty()
             && self.mode == ClientShellMode::Navigate
             && self.endpoint_error.is_none();
-        let mode_bar = if mobile_navigate_panel || self.overlay.is_some() {
+        // Popups receive every key, so a NORMAL bar behind one would mislead.
+        let popup_over_normal =
+            self.mode == ClientShellMode::Normal && self.popup_terminal_id.is_some();
+        let mode_bar = if mobile_navigate_panel || popup_over_normal || self.overlay.is_some() {
             None
         } else {
             render::render_mode_bar(
@@ -413,6 +417,13 @@ impl ClientShellState {
             frame.replace_from_ratatui_buffer_preserving_effects(&composed, cursor);
         }
         self.render_link_hover(&mut frame, &mut occlusion);
+        if self.mode == ClientShellMode::Normal
+            && self.overlay.is_none()
+            && self.popup_terminal_id.is_none()
+        {
+            // Typing does not reach the pane, so do not show its cursor.
+            frame.cursor = None;
+        }
         if self.mode == ClientShellMode::Copy {
             frame.cursor = None;
             if let Some(copy_mode) = self.copy_mode.as_ref() {
@@ -669,6 +680,7 @@ impl ClientShellState {
                     &self.endpoints,
                     &self.active_endpoint_id,
                     &self.config.keybinds,
+                    self.config.normal_mode,
                     &self.config.palette,
                 )?;
                 occlusion.cover(rendered.area);
@@ -683,6 +695,7 @@ impl ClientShellState {
                 self.hits.worktree_search = rendered.worktree_search;
                 self.hits.worktree_rows = rendered.worktree_rows;
                 self.hits.help_popup = rendered.help_popup;
+                self.hits.help_normal_mode = rendered.help_normal_mode;
                 self.hits.help_scrollbar = rendered.help_scrollbar;
                 self.hits.help_scroll_metrics = rendered.help_scroll_metrics;
                 self.hits.help_max_scroll = rendered.help_max_scroll;

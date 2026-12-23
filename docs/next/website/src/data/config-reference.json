@@ -953,6 +953,12 @@
           "description": "Ask for confirmation before closing a workspace."
         },
         {
+          "key": "ui.normal_mode",
+          "type": "boolean",
+          "default": "false",
+          "description": "Start in a persistent normal mode where prefix bindings work as bare keys until Esc, i, or the prefix key."
+        },
+        {
           "key": "ui.prompt_new_tab_name",
           "type": "boolean",
           "default": "true",

@@ -948,7 +948,7 @@ impl ClientShellState {
         if self.config.mouse_capture
             && !self.replaying_url_click
             && self.overlay.is_none()
-            && self.mode == ClientShellMode::Terminal
+            && self.pane_mouse_mode()
             && mouse.kind == MouseEventKind::Down(MouseButton::Left)
             && mouse
                 .modifiers
@@ -1006,7 +1006,7 @@ impl ClientShellState {
             return;
         }
         if self.overlay.is_none()
-            && self.mode == ClientShellMode::Terminal
+            && self.pane_mouse_mode()
             && self
                 .visible_notification
                 .as_ref()
@@ -1591,7 +1591,9 @@ impl ClientShellState {
                     }
                 }
                 MouseEventKind::Down(MouseButton::Left) => {
-                    if super::contains(self.hits.help_scrollbar, point) {
+                    if super::contains(self.hits.help_normal_mode, point) {
+                        self.toggle_normal_mode_option(outcome);
+                    } else if super::contains(self.hits.help_scrollbar, point) {
                         if let Some(metrics) = self.hits.help_scroll_metrics {
                             if let Some(grab_row_offset) = crate::ui::scrollbar_thumb_grab_offset(
                                 metrics,

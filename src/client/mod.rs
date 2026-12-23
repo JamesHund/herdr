@@ -2308,7 +2308,9 @@ async fn run_client_loop(
                         .collect::<Vec<_>>();
                     let (effects, outcome, frame) = {
                         let shell = state.shell.as_mut().expect("checked shell mode");
-                        let mut outcome = shell.tick_selection_autoscroll(now);
+                        let mut outcome = shell
+                            .release_normal_input(now)
+                            .unwrap_or_else(|| shell.tick_selection_autoscroll(now));
                         for expired in expired_endpoints {
                             if !shell.endpoint_is_active(&expired.endpoint_id) {
                                 continue;

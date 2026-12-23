@@ -94,7 +94,7 @@ impl ClientShellState {
     pub(crate) fn host_keyboard_report_all_requested(&self) -> bool {
         matches!(
             self.mode,
-            ClientShellMode::Prefix | ClientShellMode::Navigate
+            ClientShellMode::Prefix | ClientShellMode::Normal | ClientShellMode::Navigate
         )
     }
 
@@ -227,6 +227,10 @@ impl ClientShellState {
             outcome.repaint = true;
         }
         for event in events {
+            self.reconcile_normal_mode();
+            let Some(event) = self.defer_normal_input(event) else {
+                continue;
+            };
             let event = match event {
                 RawInputEvent::Key(key) => match self.host_text_commit(&key) {
                     Some(text) => RawInputEvent::Text(crate::input::TextCommit::new(text)),
@@ -372,6 +376,7 @@ impl ClientShellState {
             self.reconcile_input_source();
         }
         outcome.repaint |= self.resume_mobile_switcher_if_ready();
+        self.reconcile_normal_mode();
         outcome
     }
 
@@ -677,7 +682,11 @@ impl ClientShellState {
                     return None;
                 }
                 if self.config.keybinds.matches_prefix(key) {
-                    self.mode = ClientShellMode::Prefix;
+                    if self.config.normal_mode {
+                        self.enter_normal_mode(outcome);
+                    } else {
+                        self.mode = ClientShellMode::Prefix;
+                    }
                     outcome.repaint = true;
                     return None;
                 }
@@ -713,6 +722,10 @@ impl ClientShellState {
                 outcome.repaint = true;
                 None
             }
+            ClientShellMode::Normal => {
+                self.route_normal_key(key, outcome);
+                None
+            }
             ClientShellMode::Navigate => {
                 self.route_navigate_key(key, outcome);
                 None
@@ -728,7 +741,11 @@ impl ClientShellState {
                     .is_none_or(|copy_mode| copy_mode.search_prompt.is_none())
                     && self.config.keybinds.matches_prefix(key)
                 {
-                    self.mode = ClientShellMode::Prefix;
+                    if self.config.normal_mode {
+                        self.enter_normal_mode(outcome);
+                    } else {
+                        self.mode = ClientShellMode::Prefix;
+                    }
                     outcome.repaint = true;
                 } else {
                     self.route_copy_mode_key(key, outcome);

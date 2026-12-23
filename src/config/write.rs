@@ -3,6 +3,7 @@ pub(crate) enum ConfigEdit<'a> {
     Theme(&'a str),
     StatusIndicators(super::StatusIndicatorStyle),
     Sound(bool),
+    NormalMode(bool),
     ToastDelivery(super::ToastDelivery),
 }
 
@@ -12,6 +13,7 @@ impl ConfigEdit<'_> {
             Self::Theme(_) => "theme",
             Self::StatusIndicators(_) => "status indicators",
             Self::Sound(_) => "sound setting",
+            Self::NormalMode(_) => "normal mode setting",
             Self::ToastDelivery(_) => "toast setting",
         }
     }
@@ -31,6 +33,9 @@ impl ConfigEdit<'_> {
             ),
             Self::Sound(enabled) => {
                 super::upsert_section_bool(content, "ui.sound", "enabled", enabled)
+            }
+            Self::NormalMode(enabled) => {
+                super::upsert_section_bool(content, "ui", "normal_mode", enabled)
             }
             Self::ToastDelivery(delivery) => {
                 let value = match delivery {

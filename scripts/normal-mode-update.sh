@@ -54,7 +54,13 @@ main() {
     exit 1
   fi
   echo "==> Running tests"
-  cargo nextest run --locked --status-level fail --final-status-level fail --failure-output final --success-output never
+  if ! cargo nextest run --locked --status-level fail --final-status-level fail --failure-output final --success-output never; then
+    echo
+    echo "The patches moved to $version but do not build or pass there. Your installed build is unchanged."
+    echo "Fix them in $work (or ask Claude to). To start over: git -C $src worktree remove --force $work"
+    [ -z "${branch:-}" ] || [ "$branch" = "$current" ] || echo "and then: git -C $src branch -D $branch"
+    exit 1
+  fi
   if [ "$version" = master ]; then
     cd "$root"; git -C "$src" worktree remove --force "$work"
     echo "==> The patches work on unreleased Herdr. Nothing was installed."

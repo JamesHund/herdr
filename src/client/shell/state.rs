@@ -573,6 +573,8 @@ pub(super) struct ClientTabCloseConfirmation {
     pub(super) pane_id: Option<String>,
     pub(super) tab_id: String,
     pub(super) workspace: WorkspaceNavigationTarget,
+    /// Asked because the pane or tab runs an agent; the workspace stays open.
+    pub(super) stops_agent: bool,
 }
 
 #[derive(Debug)]
@@ -580,8 +582,6 @@ pub(super) struct ClientConfirmCloseOverlay {
     pub(super) workspace_id: String,
     pub(super) close_group: bool,
     pub(super) tab_target: Option<ClientTabCloseConfirmation>,
-    /// Asked because the pane or tab runs an agent; the workspace stays open.
-    pub(super) stops_agent: bool,
     pub(super) title: String,
     pub(super) detail: String,
 }

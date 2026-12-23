@@ -886,7 +886,10 @@ impl ClientShellState {
         }
 
         if let Some(ClientShellOverlay::ConfirmClose(confirm)) = self.overlay.as_ref() {
-            let stops_agent = confirm.stops_agent;
+            let stops_agent = confirm
+                .tab_target
+                .as_ref()
+                .is_some_and(|target| target.stops_agent);
             if key.code == KeyCode::Enter {
                 self.accept_close_confirmation(outcome);
             } else if key.code == KeyCode::Esc {
@@ -1153,8 +1156,8 @@ impl ClientShellState {
                     pane_id: pane_id.map(str::to_owned),
                     tab_id: first.tab_id.clone(),
                     workspace,
+                    stops_agent: true,
                 }),
-                stops_agent: true,
                 title: if pane_id.is_some() {
                     "Close pane?".to_owned()
                 } else {
@@ -1268,6 +1271,7 @@ impl ClientShellState {
                 tab_id,
                 workspace,
                 pane_id: None,
+                stops_agent: false,
             })
         } else {
             None
@@ -1297,7 +1301,6 @@ impl ClientShellState {
                 workspace_id,
                 close_group: closes_group,
                 tab_target,
-                stops_agent: false,
                 title: if closes_group {
                     "Close worktree group?".to_owned()
                 } else {

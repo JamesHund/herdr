@@ -80,6 +80,11 @@ main() {
   mkdir -p "$out"
   [ ! -e "$out/herdr" ] || cp -p "$out/herdr" "$out/herdr.previous"
   cp target/release/herdr "$out/herdr.new" && mv -f "$out/herdr.new" "$out/herdr"
+  # Homebrew cannot link its completions while the herdr link is ours.
+  mkdir -p "$out/completions"
+  "$out/herdr" completion zsh > "$out/completions/_herdr"
+  "$out/herdr" completion bash > "$out/completions/herdr"
+  "$out/herdr" completion fish > "$out/completions/herdr.fish"
   cd "$src"; git -C "$src" worktree remove --force "$work"
   [ "$branch" = "$current" ] || git -C "$src" switch -q "$branch"
   git -C "$src" push -q -u fork "$branch" || echo "Could not push $branch to your fork; the build is installed anyway."
